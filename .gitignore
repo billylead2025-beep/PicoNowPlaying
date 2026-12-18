@@ -1,0 +1,16 @@
+# Secrets / local machine config (contains the WiFi password)
+pico/config.py
+
+# Python environment & caches
+.venv/
+__pycache__/
+*.pyc
+
+# Logs & generated artifacts (may contain track history / LAN details)
+pc/bridge.log
+tools/static_ip_result.txt
+tools/e2e_*.log
+tools/preview_*.png
+
+# Firmware binary (downloaded by the user - see README Step 1)
+tools/firmware/

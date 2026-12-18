@@ -1,0 +1,8 @@
+{
+  "http_port": 8765,
+  "host": "0.0.0.0",
+  "prefer": "edge",
+  "interval": 0.5,
+  "serial": "auto",
+  "audio": false
+}
