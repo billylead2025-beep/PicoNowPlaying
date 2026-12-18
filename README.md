@@ -28,7 +28,36 @@ position/duration and album-art accent colour all flow through, and the
 Pico firmware was exercised in a hardware-stub simulator (drawing,
 buttons, serial + raw-HTTP paths). See *Tests* below. The one step that
 needs your hands is flashing the board (Step 1) — it needs the BOOTSEL
-button.
+button (or run setup with `-Flash`, which reboots it into BOOTSEL over USB).
+
+## Quick setup (one command)
+
+From a fresh clone on Windows:
+
+```powershell
+powershell -File .\setup.ps1 -SSID "YourWiFi" -Password "..." -Flash
+```
+
+That single script: installs Python deps into `pc\.venv`, creates the
+**single `.env` secrets file** (WiFi creds, PC IP, display pack —
+git-ignored, the only file holding your password), generates
+`pico\config.py` from it, installs the plug-and-play logon task,
+optionally flashes the board (`-Flash`), uploads the Pico program, and
+runs the host tests. Omit `-SSID/-Password` to be prompted (blank SSID =
+USB-serial-only); omit `-Flash` if the board already runs Pimoroni
+MicroPython. Manual steps below do the same things one by one.
+
+## Support matrix
+
+| Area | Supported |
+|---|---|
+| OS | Windows 11 and Windows 10 (x64 recommended; ARM64 is best-effort — `winsdk` wheels may be unavailable and setup will warn) |
+| Python | 3.10–3.13 (setup prefers 3.12 and can install it via winget) |
+| Boards | **Pico 2 W** (default), Pico W (`-Board picow`), Pico 2 (USB only, no WiFi radio) |
+| Displays | Display Pack **2.0** (default) and **2.8** (`DISPLAY_PACK=2.8` in `.env` — same layout/driver, different LED pins) |
+| Media sources | Any Windows SMTC session: Edge (+ YouTube Music PWA), Chrome, Spotify, VLC, Media Player… (`"prefer"` in `pc\config.json` chooses Edge-first or any) |
+| Transports | USB serial (auto-detect any COM port, hot-plug) with priority; WiFi HTTP on the LAN as fallback |
+| Shell | Windows PowerShell 5.1+ |
 
 ---
 
@@ -44,6 +73,10 @@ out; that's the tell.
 2. Unplug the Pico. Hold **BOOTSEL**, plug USB back in, release BOOTSEL.
    A drive called `RP2350` appears.
 3. Copy the `.uf2` onto that drive. The Pico reboots into MicroPython.
+
+(`setup.ps1 -Flash` automates all of this — including rebooting a
+running board into BOOTSEL over USB via picotool when its firmware
+supports the reset interface, which most Pico SDK apps do.)
 
 ## Step 2 — Copy the Pico program across
 
@@ -93,20 +126,19 @@ e.g. `Pico should use PC_HOST=192.168.x.x`.
 > Pico bring-up (no music needed): `--demo`. Options also live in
 > `pc\config.json`.
 
-## Step 4 — Configure the Pico (`pico\config.py` on the board)
+## Step 4 — Configure the Pico (single `.env` secrets file)
 
-First time only: `copy pico\config.example.py pico\config.py`, then edit
-the copy (your real `config.py` — with your WiFi password — is
-git-ignored and must never be committed):
+All secrets/settings live in **one file**: repo-root `.env`
+(git-ignored). First time: `copy .env.example .env`, fill in your
+2.4 GHz SSID/password and this PC's LAN IP, then generate the board's
+config from it (setup.ps1 and `pico\upload.ps1` both do this for you):
 
-```python
-WIFI_SSID = "YourWiFiName"      # leave "" for USB-serial-only mode (2.4 GHz only)
-WIFI_PASSWORD = "..."
-PC_HOST = "192.168.x.x"         # LAN IP printed by the bridge in Step 3
-PC_PORT = 8765
+```powershell
+powershell -File .\tools\generate_pico_config.ps1   # .env -> pico\config.py
 ```
 
-Copy the edited `config.py` to the Pico again (Step 2) and reset it.
+Copy the generated `config.py` to the Pico again (Step 2) and reset it.
+Never commit `.env` or the generated `config.py` — both are git-ignored.
 If your PC's IP changes later (DHCP), update `PC_HOST` — or give the PC a
 static IP (`tools\set_static_ip.ps1`, freezes its current address as
 manual) / DHCP reservation. USB serial mode needs no config at all.
@@ -170,6 +202,8 @@ pc\.venv\Scripts\python.exe tools\e2e_test.py
 ```
 PicoNowPlaying\
 ├─ README.md                  this file
+├─ setup.ps1                  ONE-COMMAND SETUP (deps + .env + config + task + flash + tests)
+├─ .env.example               secrets template -> .env (the single, git-ignored secrets file)
 ├─ pc\
 │  ├─ now_playing_bridge.py   SMTC → serial + HTTP bridge
 │  ├─ config.json             bridge defaults (port/prefer/serial)
@@ -177,10 +211,10 @@ PicoNowPlaying\
 │  ├─ setup.ps1 / run_bridge.bat
 │  └─ test_bridge.py
 ├─ pico\
-│  ├─ main.py                 firmware for Display Pack 2.0 (copy to Pico)
-│  ├─ config.example.py       WiFi/PC settings template -> copy to config.py (git-ignored, holds your password)
-│  └─ upload.ps1              mpremote helper
+│  ├─ main.py                 firmware for Display Pack 2.0/2.8 (copy to Pico)
+│  └─ upload.ps1              regenerates config.py from .env, then uploads via mpremote
 └─ tools\
+   ├─ generate_pico_config.ps1  .env -> pico\config.py generator
    ├─ test_pico_sim.py        off-hardware Pico firmware tests
    ├─ e2e_test.py             bridge + simulated-Pico end-to-end tests
    ├─ render_preview.py       renders Pico screen previews to PNG

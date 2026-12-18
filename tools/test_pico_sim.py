@@ -298,6 +298,8 @@ def main_test():
     check("no spectrum visualiser helpers",
           not hasattr(pico, "draw_visualizer") and not hasattr(pico, "led_color"))
     check("usb priority window is 10s", pico.SERIAL_FRESH_MS == 10000)
+    check("led pins default to Display Pack 2.0", pico.LED_PINS == (6, 7, 8))
+    check("led object created from LED_PINS", pico.led is not None and pico.led.pins == pico.LED_PINS)
     pico.update_state(sample_state(art_id=None))
     pico.display.calls.clear()
     pico.draw_screen(time.ticks_ms())

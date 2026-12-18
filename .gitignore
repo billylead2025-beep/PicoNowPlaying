@@ -1,4 +1,6 @@
-# Secrets / local machine config (contains the WiFi password)
+# Secrets / local machine config (the single .env source file and the
+# pico/config.py generated from it may contain the WiFi password)
+.env
 pico/config.py
 
 # Python environment & caches

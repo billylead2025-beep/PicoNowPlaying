@@ -47,6 +47,8 @@ PC_HOST = "192.168.1.50"
 PC_PORT = 8765
 ROTATE = 0
 BRIGHTNESS = 0.9
+DISPLAY_PACK = "2.0"      # "2.0" or "2.8" (same 320x240 driver; LED pins differ)
+LED_PINS = (6, 7, 8)      # Display Pack 2.0 RGB LED; 2.8 uses (26, 27, 28)
 try:
     import config as _cfg
     WIFI_SSID = getattr(_cfg, "WIFI_SSID", WIFI_SSID) or ""
@@ -55,6 +57,10 @@ try:
     PC_PORT = int(getattr(_cfg, "PC_PORT", PC_PORT))
     ROTATE = int(getattr(_cfg, "ROTATE", ROTATE))
     BRIGHTNESS = float(getattr(_cfg, "BRIGHTNESS", BRIGHTNESS))
+    DISPLAY_PACK = str(getattr(_cfg, "DISPLAY_PACK", DISPLAY_PACK) or DISPLAY_PACK)
+    LED_PINS = tuple(getattr(_cfg, "LED_PINS", LED_PINS) or LED_PINS)
+    if len(LED_PINS) != 3:
+        LED_PINS = (26, 27, 28) if DISPLAY_PACK == "2.8" else (6, 7, 8)
 except Exception:
     pass
 
@@ -67,7 +73,7 @@ display.set_backlight(BRIGHTNESS)
 display.set_font("bitmap8")
 
 try:
-    led = RGBLED(6, 7, 8) if RGBLED else None
+    led = RGBLED(LED_PINS[0], LED_PINS[1], LED_PINS[2]) if RGBLED else None
 except Exception:
     led = None
 
